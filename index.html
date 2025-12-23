@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Палитрограф - извлечение цветов из изображения</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --background-color: #f9f9f9;
+            --text-color: #333;
+            --card-background: white;
+            --button-text: white;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        @media (min-width: 768px) {
+            .main-content {
+                flex-direction: row;
+            }
+            
+            .upload-section, .preview-section {
+                flex: 1;
+            }
+        }
+        
+        .section-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--secondary-color);
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .upload-section {
+            background-color: var(--card-background);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--primary-color);
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .upload-area:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+            border-color: #2980b9;
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        .image-preview {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        #uploaded-image {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        .palette-container {
+            background-color: var(--card-background);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .color-item {
+            flex: 1;
+            min-width: 80px;
+            height: 100px;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .color-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .color-code {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            text-align: center;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        
+        .usage-preview {
+            background-color: var(--card-background);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .preview-website {
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .preview-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .preview-content {
+            flex: 1;
+            padding: 20px;
+            background-color: var(--background-color);
+        }
+        
+        .preview-button {
+            background-color: var(--accent-color);
+            color: var(--button-text);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: opacity 0.3s;
+        }
+        
+        .preview-button:hover {
+            opacity: 0.9;
+        }
+        
+        .preview-sidebar {
+            width: 30%;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 15px;
+        }
+        
+        .preview-main {
+            display: flex;
+            flex: 1;
+        }
+        
+        .preview-article {
+            flex: 1;
+            padding: 15px;
+        }
+        
+        .color-codes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .color-detail {
+            background-color: rgba(0, 0, 0, 0.03);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        #reset-btn {
+            background-color: #95a5a6;
+        }
+        
+        #reset-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        canvas {
+            display: none;
+        }
+        
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Палитрограф</h1>
+            <p class="subtitle">Загрузите изображение, чтобы извлечь доминирующие цвета и увидеть, как они могут выглядеть в веб-дизайне. Аналог Color Thief прямо в браузере.</p>
+        </header>
+        
+        <div class="main-content">
+            <section class="upload-section">
+                <h2 class="section-title">Загрузка изображения</h2>
+                
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">🖼️</div>
+                    <p>Нажмите или перетащите изображение для загрузки</p>
+                    <p><small>Поддерживаемые форматы: JPG, PNG, GIF, WebP</small></p>
+                    <input type="file" id="file-input" accept="image/*">
+                </div>
+                
+                <div class="controls">
+                    <button id="sample-btn">Пример изображения</button>
+                    <button id="reset-btn">Сбросить</button>
+                </div>
+                
+                <div class="image-preview" id="image-preview">
+                    <h3 class="section-title">Предпросмотр</h3>
+                    <img id="uploaded-image" alt="Предпросмотр загруженного изображения">
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Анализирую цвета...</p>
+                </div>
+                
+                <div class="instructions">
+                    <p><strong>Как это работает:</strong> После загрузки изображения алгоритм анализирует пиксели, группирует похожие цвета и определяет наиболее доминирующие из них.</p>
+                </div>
+            </section>
+            
+            <section class="preview-section">
+                <div class="palette-container">
+                    <h2 class="section-title">Извлеченная палитра</h2>
+                    <p>Наиболее доминирующие цвета из вашего изображения:</p>
+                    
+                    <div class="palette" id="palette">
+                    </div>
+                    
+                    <div class="color-codes" id="color-codes">
+                    </div>
+                </div>
+                
+                <div class="usage-preview">
+                    <h2 class="section-title">Пример использования в дизайне</h2>
+                    <p>Так эти цвета могут выглядеть на веб-странице:</p>
+                    
+                    <div class="preview-website" id="preview-website">
+                        <div class="preview-header">
+                            <h3>Заголовок сайта</h3>
+                        </div>
+                        <div class="preview-content">
+                            <div class="preview-main">
+                                <div class="preview-sidebar">
+                                    <p>Боковая панель</p>
+                                </div>
+                                <div class="preview-article">
+                                    <h4>Заголовок статьи</h4>
+                                    <p>Пример текста, демонстрирующий использование цветов из палитры. Этот текст использует цвет для фона и акцентов.</p>
+                                    <button class="preview-button">Пример кнопки</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>Палитрограф &copy; 2025 | Аналог Color Thief для браузера | Работает на Canvas API</p>
+        </footer>
+    </div>
+    
+    <canvas id="image-canvas"></canvas>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('file-input');
+            const uploadArea = document.getElementById('upload-area');
+            const imagePreview = document.getElementById('image-preview');
+            const uploadedImage = document.getElementById('uploaded-image');
+            const paletteContainer = document.getElementById('palette');
+            const colorCodesContainer = document.getElementById('color-codes');
+            const previewWebsite = document.getElementById('preview-website');
+            const sampleBtn = document.getElementById('sample-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const loadingElement = document.getElementById('loading');
+            const canvas = document.getElementById('image-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const root = document.documentElement;
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#e74c3c';
+                uploadArea.style.backgroundColor = 'rgba(231, 76, 60, 0.1)';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.borderColor = '';
+                uploadArea.style.backgroundColor = '';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '';
+                uploadArea.style.backgroundColor = '';
+                
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleImageUpload(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleImageUpload(e.target.files[0]);
+                }
+            });
+            
+            sampleBtn.addEventListener('click', () => {
+                const sampleImages = [
+                    'https://images.unsplash.com/photo-1506744038136-46273834b3fb',
+                    'https://images.unsplash.com/photo-1501785888041-af3ef285b470',
+                    'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05',
+                    'https://images.unsplash.com/photo-1519681393784-d120267933ba'
+                ];
+                
+                const randomImage = sampleImages[Math.floor(Math.random() * sampleImages.length)];
+                loadSampleImage(randomImage);
+            });
+            
+            resetBtn.addEventListener('click', resetApp);
+            
+            function loadSampleImage(url) {
+                loadingElement.style.display = 'block';
+                
+                const proxyUrl = 'https://cors-anywhere.herokuapp.com/';
+                const imageUrl = proxyUrl + url;
+                
+                fetch(imageUrl)
+                    .then(response => response.blob())
+                    .then(blob => {
+                        const file = new File([blob], "sample-image.jpg", { type: "image/jpeg" });
+                        handleImageUpload(file);
+                    })
+                    .catch(error => {
+                        console.error('Ошибка загрузки примера:', error);
+                        loadingElement.style.display = 'none';
+                        alert('Не удалось загрузить пример изображения. Пожалуйста, попробуйте загрузить свое изображение.');
+                    });
+            }
+            
+            function handleImageUpload(file) {
+                if (!file.type.match('image.*')) {
+                    alert('Пожалуйста, выберите файл изображения');
+                    return;
+                }
+                
+                loadingElement.style.display = 'block';
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImage.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    
+                    uploadedImage.onload = function() {
+                        analyzeImage(uploadedImage);
+                    };
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            function analyzeImage(img) {
+                const maxSize = 300;
+                let width = img.width;
+                let height = img.height;
+                
+                if (width > maxSize || height > maxSize) {
+                    const ratio = Math.min(maxSize / width, maxSize / height);
+                    width = Math.floor(width * ratio);
+                    height = Math.floor(height * ratio);
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                const imageData = ctx.getImageData(0, 0, width, height);
+                const pixels = imageData.data;
+                const pixelCount = width * height;
+                
+                const colorMap = {};
+                
+                const step = Math.max(1, Math.floor(pixelCount / 10000));
+                
+                for (let i = 0; i < pixelCount; i += step) {
+                    const offset = i * 4;
+                    const r = pixels[offset];
+                    const g = pixels[offset + 1];
+                    const b = pixels[offset + 2];
+                    
+                    const quantizedR = Math.floor(r / 32) * 32;
+                    const quantizedG = Math.floor(g / 32) * 32;
+                    const quantizedB = Math.floor(b / 32) * 32;
+                    
+                    const colorKey = `${quantizedR},${quantizedG},${quantizedB}`;
+                    
+                    if (colorMap[colorKey]) {
+                        colorMap[colorKey].count++;
+                    } else {
+                        colorMap[colorKey] = {
+                            r: quantizedR,
+                            g: quantizedG,
+                            b: quantizedB,
+                            count: 1
+                        };
+                    }
+                }
+                
+                const colors = Object.values(colorMap);
+                colors.sort((a, b) => b.count - a.count);
+                
+                const dominantColors = [];
+                const colorDistanceThreshold = 50;
+                
+                for (const color of colors) {
+                    let isDistinct = true;
+                    
+                    for (const dominantColor of dominantColors) {
+                        const distance = Math.sqrt(
+                            Math.pow(color.r - dominantColor.r, 2) +
+                            Math.pow(color.g - dominantColor.g, 2) +
+                            Math.pow(color.b - dominantColor.b, 2)
+                        );
+                        
+                        if (distance < colorDistanceThreshold) {
+                            isDistinct = false;
+                            break;
+                        }
+                    }
+                    
+                    if (isDistinct) {
+                        dominantColors.push(color);
+                    }
+                    
+                    if (dominantColors.length >= 6) break;
+                }
+                
+                if (dominantColors.length < 5) {
+                    for (const color of colors) {
+                        if (dominantColors.length >= 6) break;
+                        
+                        const alreadyAdded = dominantColors.some(c => 
+                            c.r === color.r && c.g === color.g && c.b === color.b);
+                        
+                        if (!alreadyAdded) {
+                            dominantColors.push(color);
+                        }
+                    }
+                }
+                
+                displayColors(dominantColors);
+                loadingElement.style.display = 'none';
+            }
+            
+            function displayColors(colors) {
+                paletteContainer.innerHTML = '';
+                colorCodesContainer.innerHTML = '';
+                
+                if (colors.length > 0) {
+                    const primaryColor = colors[0];
+                    const primaryHex = rgbToHex(primaryColor.r, primaryColor.g, primaryColor.b);
+                    root.style.setProperty('--primary-color', primaryHex);
+                    
+                    if (colors.length > 1) {
+                        const secondaryColor = colors[1];
+                        const secondaryHex = rgbToHex(secondaryColor.r, secondaryColor.g, secondaryColor.b);
+                        root.style.setProperty('--secondary-color', secondaryHex);
+                    }
+                    
+                    if (colors.length > 2) {
+                        const accentColor = colors[2];
+                        const accentHex = rgbToHex(accentColor.r, accentColor.g, accentColor.b);
+                        root.style.setProperty('--accent-color', accentHex);
+                        
+                        const buttonTextColor = getContrastColor(accentColor.r, accentColor.g, accentColor.b);
+                        root.style.setProperty('--button-text', buttonTextColor);
+                    }
+                    
+                    if (colors.length > 3) {
+                        const backgroundColor = colors[3];
+                        const lightenedColor = lightenColor(backgroundColor.r, backgroundColor.g, backgroundColor.b, 0.8);
+                        const backgroundHex = rgbToHex(lightenedColor.r, lightenedColor.g, lightenedColor.b);
+                        root.style.setProperty('--background-color', backgroundHex);
+                    }
+                    
+                    if (colors.length > 4) {
+                        const textColor = colors[4];
+                        const textHex = rgbToHex(textColor.r, textColor.g, textColor.b);
+                        root.style.setProperty('--text-color', textHex);
+                    }
+                }
+                
+                colors.forEach((color, index) => {
+                    const hex = rgbToHex(color.r, color.g, color.b);
+                    const rgb = `rgb(${color.r}, ${color.g}, ${color.b})`;
+                    
+                    const colorItem = document.createElement('div');
+                    colorItem.className = 'color-item';
+                    colorItem.style.backgroundColor = hex;
+                    colorItem.title = `Цвет ${index + 1}: ${hex}`;
+                    
+                    const colorCode = document.createElement('div');
+                    colorCode.className = 'color-code';
+                    colorCode.textContent = hex;
+                    
+                    colorItem.appendChild(colorCode);
+                    paletteContainer.appendChild(colorItem);
+                    
+                    const colorDetail = document.createElement('div');
+                    colorDetail.className = 'color-detail';
+                    
+                    const colorName = document.createElement('div');
+                    colorName.textContent = `Цвет ${index + 1}`;
+                    colorName.style.fontWeight = 'bold';
+                    colorName.style.marginBottom = '5px';
+                    
+                    const hexCode = document.createElement('div');
+                    hexCode.textContent = `HEX: ${hex}`;
+                    
+                    const rgbCode = document.createElement('div');
+                    rgbCode.textContent = `RGB: ${rgb}`;
+                    
+                    colorDetail.appendChild(colorName);
+                    colorDetail.appendChild(hexCode);
+                    colorDetail.appendChild(rgbCode);
+                    
+                    colorCodesContainer.appendChild(colorDetail);
+                });
+            }
+            
+            function resetApp() {
+                fileInput.value = '';
+                imagePreview.style.display = 'none';
+                paletteContainer.innerHTML = '';
+                colorCodesContainer.innerHTML = '';
+                
+                root.style.setProperty('--primary-color', '#3498db');
+                root.style.setProperty('--secondary-color', '#2c3e50');
+                root.style.setProperty('--accent-color', '#e74c3c');
+                root.style.setProperty('--background-color', '#f9f9f9');
+                root.style.setProperty('--text-color', '#333');
+                root.style.setProperty('--button-text', 'white');
+            }
+            
+            function rgbToHex(r, g, b) {
+                return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+            }
+            
+            function getContrastColor(r, g, b) {
+                const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                return brightness > 128 ? '#000000' : '#FFFFFF';
+            }
+            
+            function lightenColor(r, g, b, factor) {
+                return {
+                    r: Math.min(255, Math.floor(r + (255 - r) * factor)),
+                    g: Math.min(255, Math.floor(g + (255 - g) * factor)),
+                    b: Math.min(255, Math.floor(b + (255 - b) * factor))
+                };
+            }
+            
+            setTimeout(() => {
+                sampleBtn.click();
+            }, 500);
+        });
+    </script>
+</body>
+</html>
